@@ -1,57 +1,182 @@
 {% extends "base.html" %}
-{% block title %}Список броней{% endblock %}
+
+{% block title %}Список бронирований{% endblock %}
 
 {% block content %}
-<h2>Все брони ({{ total }} всего)</h2>
+    <h2>Управление бронированиями <span style="color: var(--text-muted); font-size: 1rem; font-weight: 400;">(Всего: {{ total }})</span></h2>
 
-<form method="get" class="filters">
-    <label>Категория:
-        <select name="category">
-            <option value="">— все —</option>
-            {% for c in categories %}
-                <option value="{{ c.id }}">{{ c.name }} ({{ c.bookings.count }})</option>
+    <div class="filters-card">
+        <form method="get" class="filters">
+            <div class="filter-group">
+                <label for="category">Категория номера</label>
+                <select name="category" id="category">
+                    <option value="">— Все категории —</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {% if request.GET.category == c.id|stringformat:"s" %}selected{% endif %}>
+                            {{ c.name }} ({{ c.bookings_count }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="q">Поиск по имени гостя</label>
+                <input type="text" name="q" id="q" value="{{ request.GET.q }}" placeholder="Например: Иванов">
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 6px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    Найти
+                </button>
+                <a href="/" class="btn btn-secondary">Сбросить</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table class="bookings-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Гость</th>
+                    <th>Категория</th>
+                    <th>Пользователь</th>
+                    <th>Даты проживания</th>
+                    <th>Статус</th>
+                    <th>Доп. услуги</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for b in page_obj %}
+                <tr>
+                    <td><strong>#{{ b.pk }}</strong></td>
+                    <td>{{ b.guest_name }}</td>
+                    <td>{{ b.room_category.name }}</td>
+                    <td>{{ b.user.username }}</td>
+                    <td>
+                        <div style="font-weight: 500;">{{ b.check_in|date:"d.m.Y" }}</div>
+                        <div style="font-size: 0.85em; color: var(--text-muted);">→ {{ b.check_out|date:"d.m.Y" }}</div>
+                    </td>
+                    <td>
+                        <span class="status-badge status-{{ b.status }}">
+                            {{ b.get_status_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% for s in b.services.all %}
+                            <span class="badge">{{ s.name }}</span>
+                        {% empty %}
+                            <span style="color: var(--text-muted); font-size: 0.9em;">—</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 1rem; opacity: 0.5;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <p>По вашему запросу ничего не найдено.</p>
+                    </td>
+                </tr>
             {% endfor %}
-        </select>
-    </label>
+            </tbody>
+        </table>
+        
+       <!-- Пагинация -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination-wrapper">
+        <nav class="pagination">
+            <!-- Первая страница -->
+            {% if page_obj.has_previous %}
+                <a href="?page=1{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+                   class="page-btn page-btn-icon" 
+                   title="Первая страница">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="11 17 6 12 11 7"></polyline>
+                        <polyline points="18 17 13 12 18 7"></polyline>
+                    </svg>
+                </a>
+            {% else %}
+                <span class="page-btn page-btn-icon disabled">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="11 17 6 12 11 7"></polyline>
+                        <polyline points="18 17 13 12 18 7"></polyline>
+                    </svg>
+                </span>
+            {% endif %}
 
-    <label>Поиск по гостю:
-        <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Иванов…">
-    </label>
+            <!-- Предыдущая -->
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+                   class="page-btn page-btn-arrow">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </a>
+            {% else %}
+                <span class="page-btn page-btn-arrow disabled">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </span>
+            {% endif %}
 
-    <button type="submit">Применить</button>
-    <a href="/">Сбросить</a>
-</form>
+            <!-- Номера страниц -->
+            {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                    <span class="page-btn page-btn-number active">{{ num }}</span>
+                {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                    <a href="?page={{ num }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+                       class="page-btn page-btn-number">
+                        {{ num }}
+                    </a>
+                {% elif num == 1 or num == page_obj.paginator.num_pages %}
+                    <a href="?page={{ num }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+                       class="page-btn page-btn-number">
+                        {{ num }}
+                    </a>
+                {% elif num == page_obj.number|add:"-3" or num == page_obj.number|add:"3" %}
+                    <span class="page-btn page-btn-number dots">…</span>
+                {% endif %}
+            {% endfor %}
 
-<table class="bookings-table">
-    <thead>
-        <tr>
-            <th>#</th>
-            <th>Гость</th>
-            <th>Категория</th>
-            <th>Автор (user)</th>
-            <th>Даты</th>
-            <th>Статус</th>
-            <th>Услуги</th>
-        </tr>
-    </thead>
-    <tbody>
-    {% for b in bookings %}
-        <tr>
-            <td>{{ b.pk }}</td>
-            <td>{{ b.guest_name }}</td>
-            <td>{{ b.room_category.name }}</td>
-            <td>{{ b.user.username }}</td>
-            <td>{{ b.check_in|date:"d.m.Y" }} → {{ b.check_out|date:"d.m.Y" }}</td>
-            <td><span class="status status-{{ b.status }}">{{ b.get_status_display }}</span></td>
-            <td>
-                {% for s in b.services.all %}
-                    <span class="badge">{{ s.name }}</span>
-                {% empty %}—{% endfor %}
-            </td>
-        </tr>
-    {% empty %}
-        <tr><td colspan="7">Ничего не найдено.</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
+            <!-- Следующая -->
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+                   class="page-btn page-btn-arrow">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </a>
+            {% else %}
+                <span class="page-btn page-btn-arrow disabled">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </span>
+            {% endif %}
+
+            <!-- Последняя страница -->
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" 
+                   class="page-btn page-btn-icon" 
+                   title="Последняя страница">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="13 17 18 12 13 7"></polyline>
+                        <polyline points="6 17 11 12 6 7"></polyline>
+                    </svg>
+                </a>
+            {% else %}
+                <span class="page-btn page-btn-icon disabled">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="13 17 18 12 13 7"></polyline>
+                        <polyline points="6 17 11 12 6 7"></polyline>
+                    </svg>
+                </span>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+
+    </div>
 {% endblock %}

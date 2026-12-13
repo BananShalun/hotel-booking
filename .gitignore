@@ -1,9 +1,50 @@
-venv/
+# Python
 __pycache__/
-*.pyc
-.env
-*.sqlite3
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Django
+*.log
 db.sqlite3
-.idea/
+db.sqlite3-journal
+media/
+
+# Environment variables
+.env
+
+# IDE
 .vscode/
-staticfiles/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Locust
+locustfile.py

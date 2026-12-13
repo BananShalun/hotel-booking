@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Удаление бронирования{% endblock %}
+
+{% block content %}
+<h2>Удаление бронирования #{{ booking.pk }}</h2>
+
+<div class="detail-card">
+    <div class="alert alert-warning">
+        <p>Вы уверены, что хотите удалить бронирование <strong>{{ booking.guest_name }}</strong>
+        ({{ booking.check_in|date:"d.m.Y" }} → {{ booking.check_out|date:"d.m.Y" }})?</p>
+        <p>Это действие нельзя отменить.</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger">Да, удалить</button>
+            <a href="{% url 'booking_detail' booking.pk %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

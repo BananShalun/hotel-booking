@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Каталог номеров — HotelBook{% endblock %}
+{% block content %}
+<h2>Каталог категорий номеров</h2>
+
+<form method="get" class="filter-bar">
+    <label for="guests">Гостей минимум:</label>
+    <input type="number" id="guests" name="guests" min="1" max="10" value="{{ guests }}">
+    <button type="submit" class="btn btn-secondary btn-sm">Применить (GET)</button>
+    <label for="catalog-search">Живой поиск (JS):</label>
+    <input type="text" id="catalog-search" placeholder="Название категории...">
+</form>
+
+<p id="catalog-counter" class="muted">Показано: {{ categories|length }}</p>
+
+<div class="catalog-grid" id="catalog-grid">
+    {% for c in categories %}
+    <article class="catalog-card" data-name="{{ c.name|lower }}">
+        <h3>{{ c.name }}</h3>
+        <p class="price">{{ c.base_price }} ₽ <span>/ ночь</span></p>
+        <p class="capacity">👥 до {{ c.capacity }} гостей</p>
+        <p class="muted">Бронирований в системе: {{ c.bookings_count }}</p>
+        <a href="{% url 'booking_create' %}?category={{ c.pk }}" class="btn btn-primary btn-block">Забронировать</a>
+    </article>
+    {% empty %}
+    <p class="empty-state">Категорий не найдено. Запустите: <code>python seed_catalog.py</code></p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -3,24 +3,60 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>{% block title %}Бронирование гостиницы{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HotelBook — бронирование гостиницы{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="{% static 'js/main.js' %}" defer></script>
 </head>
 <body>
 <header class="site-header">
-    <h1><a href="{% url 'booking_list' %}">🏨 Гостиница «Уют»</a></h1>
-    <nav>
-        <a href="{% url 'booking_list' %}">Брони</a>
-        <a href="/admin/">Админка</a>
-    </nav>
+    <div class="container header-inner">
+        <a href="{% url 'home' %}" class="brand">🏨 HotelBook</a>
+        <nav class="main-nav">
+            <a href="{% url 'home' %}">Главная</a>
+            <a href="{% url 'catalog' %}">Каталог номеров</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'my_bookings' %}">Мои бронирования</a>
+                <a href="{% url 'booking_create' %}">+ Создать</a>
+                {% if user.is_staff %}
+                    <a href="{% url 'booking_list' %}">Все брони (ADMIN)</a>
+                {% endif %}
+                <a href="/admin/">Админка</a>
+            {% endif %}
+        </nav>
+        <div class="nav-auth">
+            {% if user.is_authenticated %}
+                <span class="nav-user">
+                    {{ user.first_name|default:user.username }}
+                    <span class="badge-role">{% if user.is_staff %}ADMIN{% else %}USER{% endif %}</span>
+                </span>
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Выйти</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Вход</a>
+                <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Регистрация</a>
+            {% endif %}
+        </div>
+    </div>
 </header>
 
-<main>
+<main class="container">
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'success' }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
     {% block content %}{% endblock %}
 </main>
 
-<footer>
-    <p>© {% now "Y" %} Учебный проект по Django — тема 15</p>
+<footer class="site-footer">
+    <div class="container">
+                <p>HotelBook — учебный проект «Бронирование гостиницы». {% now "Y" %}</p>
+    </div>
 </footer>
 </body>
 </html>

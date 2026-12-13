@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Главная — HotelBook{% endblock %}
+{% block content %}
+<section class="hero">
+    <h1>HotelBook — бронирование номеров гостиницы</h1>
+    <p>Выбирайте категорию номера, указывайте даты проживания и дополнительные услуги.
+       Система автоматически проверит занятость дат и рассчитает итоговую стоимость.</p>
+    <div class="hero-actions">
+        <a href="{% url 'catalog' %}" class="btn btn-primary">Перейти в каталог</a>
+        {% if not user.is_authenticated %}
+            <a href="{% url 'register' %}" class="btn btn-secondary">Зарегистрироваться</a>
+        {% else %}
+            <a href="{% url 'booking_create' %}" class="btn btn-secondary">Создать бронирование</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="features">
+    <article class="feature-card">
+        <h3>🛏 {{ categories_count }} категорий номеров</h3>
+        <p>От «Эконома» до «Президентского» — на любой бюджет и число гостей.</p>
+    </article>
+    <article class="feature-card">
+        <h3>🧾 {{ services_count }} дополнительных услуг</h3>
+        <p>Завтрак, трансфер, SPA и другое — добавляются к бронированию.</p>
+    </article>
+    <article class="feature-card">
+        <h3>📅 {{ bookings_count }} бронирований</h3>
+        <p>Проверка пересечения дат и честный расчёт стоимости за ночи и услуги.</p>
+    </article>
+</section>
+{% endblock %}
