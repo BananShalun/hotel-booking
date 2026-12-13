@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Доступ запрещён — HotelBook{% endblock %}
+{% block content %}
+<div class="error-page">
+    <h1>403</h1>
+    <p>Этот раздел доступен только администраторам (роль ADMIN).</p>
+    <a href="{% url 'my_bookings' %}" class="btn btn-primary">В мои бронирования</a>
+</div>
+{% endblock %}

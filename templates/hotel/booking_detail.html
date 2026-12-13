@@ -1,77 +1,58 @@
 {% extends "base.html" %}
-
-{% block title %}Бронирование #{{ booking.pk }}{% endblock %}
-
+{% block title %}Бронирование #{{ booking.pk }} — HotelBook{% endblock %}
 {% block content %}
 <h2>Бронирование #{{ booking.pk }}</h2>
-
 <div class="detail-card">
-    <div class="detail-row">
-        <div class="detail-label">Гость:</div>
-        <div class="detail-value">{{ booking.guest_name }}</div>
-    </div>
-    <div class="detail-row">
-        <div class="detail-label">Пользователь:</div>
-        <div class="detail-value">{{ booking.user.username }}</div>
-    </div>
-    <div class="detail-row">
-        <div class="detail-label">Категория номера:</div>
-        <div class="detail-value">{{ booking.room_category.name }}</div>
-    </div>
-    <div class="detail-row">
-        <div class="detail-label">Даты проживания:</div>
-        <div class="detail-value">
-            {{ booking.check_in|date:"d.m.Y" }} → {{ booking.check_out|date:"d.m.Y" }}
-            <span class="badge">{{ nights }} ночей</span>
-        </div>
-    </div>
-    <div class="detail-row">
-        <div class="detail-label">Статус:</div>
-        <div class="detail-value">
-            <span class="status-badge status-{{ booking.status }}">
-                {{ booking.get_status_display }}
-            </span>
-        </div>
-    </div>
-    <div class="detail-row">
-        <div class="detail-label">Дополнительные услуги:</div>
-        <div class="detail-value">
-            {% for service in booking.services.all %}
-                <span class="badge">{{ service.name }} ({{ service.price }} ₽)</span>
-            {% empty %}
-                <span style="color: var(--text-muted);">—</span>
-            {% endfor %}
-        </div>
-    </div>
-    <div class="detail-row">
-        <div class="detail-label">Комментарий:</div>
-        <div class="detail-value">{{ booking.comment|default:"—" }}</div>
-    </div>
+    <div class="detail-row"><div class="detail-label">Гость:</div><div class="detail-value">{{ booking.guest_name }}</div></div>
+    <div class="detail-row"><div class="detail-label">Владелец:</div><div class="detail-value">{{ booking.user.username }}</div></div>
+    <div class="detail-row"><div class="detail-label">Категория:</div><div class="detail-value">{{ booking.room_category.name }}</div></div>
+    <div class="detail-row"><div class="detail-label">Даты:</div>
+        <div class="detail-value">{{ booking.check_in|date:"d.m.Y" }} → {{ booking.check_out|date:"d.m.Y" }}
+            <span class="badge">{{ nights }} ночей</span></div></div>
+    <div class="detail-row"><div class="detail-label">Статус:</div>
+        <div class="detail-value"><span class="status-badge status-{{ booking.status }}">{{ booking.get_status_display }}</span></div></div>
+    <div class="detail-row"><div class="detail-label">Услуги:</div>
+        <div class="detail-value">{% for s in booking.services.all %}<span class="badge">{{ s.name }} ({{ s.price }} ₽)</span>{% empty %}—{% endfor %}</div></div>
+    <div class="detail-row"><div class="detail-label">Комментарий:</div>
+        <div class="detail-value">{{ booking.comment|default:"—" }}</div></div>
 
     <div class="cost-summary">
         <h3>Расчёт стоимости</h3>
-        <div class="cost-row">
-            <span>Базовая стоимость:</span>
-            <span>{{ booking.room_category.base_price }} ₽ × {{ nights }} ночей = {{ booking.room_category.base_price|floatformat:0 }} × {{ nights }} = {{ booking.room_category.base_price|floatformat:0 }} ₽</span>
-        </div>
-        <div class="cost-row">
-            <span>Дополнительные услуги:</span>
-            <span>
-                {% for service in booking.services.all %}
-                    {{ service.price }}{% if not forloop.last %} + {% endif %}
-                {% empty %}0{% endfor %} ₽
-            </span>
-        </div>
-        <div class="cost-total">
-            <span><strong>Итого:</strong></span>
-            <span><strong>{{ total_cost }} ₽</strong></span>
+        <div class="cost-row"><span>Проживание: {{ booking.room_category.base_price }} ₽ × {{ nights }} ночей</span><span>{{ base_cost }} ₽</span></div>
+        <div class="cost-row"><span>Дополнительные услуги</span><span>{{ services_cost }} ₽</span></div>
+        <div class="cost-total"><span><strong>Итого:</strong></span><span><strong>{{ total_cost }} ₽</strong></span></div>
+    </div>
+
+    {% if user.is_staff %}
+    <div class="admin-actions">
+        <h3>Действия администратора</h3>
+        <div class="form-actions">
+            {% if booking.status == "pending" %}
+            <form method="post" action="{% url 'booking_status' booking.pk %}">{% csrf_token %}
+                <input type="hidden" name="status" value="confirmed">
+                <button class="btn btn-primary">Подтвердить</button>
+            </form>
+            {% endif %}
+            {% if booking.status == "confirmed" %}
+            <form method="post" action="{% url 'booking_status' booking.pk %}">{% csrf_token %}
+                <input type="hidden" name="status" value="completed">
+                <button class="btn btn-primary">Завершить</button>
+            </form>
+            {% endif %}
+            {% if booking.status != "cancelled" and booking.status != "completed" %}
+            <form method="post" action="{% url 'booking_status' booking.pk %}">{% csrf_token %}
+                <input type="hidden" name="status" value="cancelled">
+                <button class="btn btn-danger">Отменить</button>
+            </form>
+            {% endif %}
         </div>
     </div>
+    {% endif %}
 
     <div class="detail-actions">
         <a href="{% url 'booking_update' booking.pk %}" class="btn btn-primary">Редактировать</a>
         <a href="{% url 'booking_delete' booking.pk %}" class="btn btn-danger">Удалить</a>
-        <a href="{% url 'booking_list' %}" class="btn btn-secondary">Назад к списку</a>
+        <a href="{% url 'my_bookings' %}" class="btn btn-secondary">К моим броням</a>
     </div>
 </div>
 {% endblock %}
