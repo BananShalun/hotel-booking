@@ -12,6 +12,7 @@ class RoomCategory(models.Model):
     class Meta:
         verbose_name = "Категория номера"
         verbose_name_plural = "Категории номеров"
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
@@ -24,17 +25,15 @@ class Service(models.Model):
     class Meta:
         verbose_name = "Дополнительная услуга"
         verbose_name_plural = "Дополнительные услуги"
+        ordering = ["name"]
 
     def __str__(self):
         return f"{self.name} ({self.price} ₽)"
 
 
-# === КАСТОМНЫЙ МЕНЕДЖЕР ДЛЯ ПРОВЕРКИ ПЕРЕСЕЧЕНИЙ ===
 class BookingQuerySet(models.QuerySet):
     def overlapping(self, check_in, check_out, exclude_pk=None):
-        qs = self.filter(
-            Q(check_in__lt=check_out) & Q(check_out__gt=check_in)
-        )
+        qs = self.filter(Q(check_in__lt=check_out) & Q(check_out__gt=check_in))
         if exclude_pk:
             qs = qs.exclude(pk=exclude_pk)
         return qs
@@ -46,7 +45,6 @@ class BookingManager(models.Manager):
 
     def overlapping(self, check_in, check_out, exclude_pk=None):
         return self.get_queryset().overlapping(check_in, check_out, exclude_pk)
-# ==================================================
 
 
 class Booking(models.Model):
@@ -80,7 +78,8 @@ class Booking(models.Model):
         ("completed", "Завершена"),
     ]
     status = models.CharField(
-        "Статус", max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True
+        "Статус", max_length=20, choices=STATUS_CHOICES,
+        default="pending", db_index=True,
     )
 
     check_in = models.DateField("Дата заезда", db_index=True)
@@ -100,38 +99,30 @@ class Booking(models.Model):
     def __str__(self):
         return f"Бронь #{self.pk} — {self.guest_name} ({self.check_in} → {self.check_out})"
 
-    # === СПЕЦИАЛЬНЫЕ КРИТЕРИИ (ЗАДАНИЕ) ===
-
     def get_nights(self):
-        """Возвращает количество ночей."""
         if self.check_in and self.check_out:
             return (self.check_out - self.check_in).days
         return 0
 
     def calculate_total_cost(self):
-        """
-        Специальный критерий 2: расчёт стоимости проживания
-        с учётом числа ночей и доп. услуг.
-        """
         nights = self.get_nights()
         if nights <= 0:
             return 0
-        base_cost = self.room_category.base_price * nights
-        services_cost = sum(service.price for service in self.services.all())
-        return base_cost + services_cost
+        base = self.room_category.base_price * nights
+        services_cost = sum(s.price for s in self.services.all())
+        return base + services_cost
 
     def clean(self):
-        """Специальный критерий 1: проверка пересечения дат."""
         super().clean()
         if self.check_in and self.check_out:
             if self.check_out <= self.check_in:
                 raise ValidationError({
-                    'check_out': 'Дата выезда должна быть строго позже даты заезда.'
+                    "check_out": "Дата выезда должна быть строго позже даты заезда."
                 })
-            overlapping = Booking.objects.overlapping(
+            overlap = Booking.objects.overlapping(
                 self.check_in, self.check_out, exclude_pk=self.pk
-            ).filter(room_category=self.room_category)
-            if overlapping.exists():
+            ).filter(room_category=self.room_category).exclude(status="cancelled")
+            if overlap.exists():
                 raise ValidationError(
                     f'Выбранные даты пересекаются с существующим бронированием '
                     f'категории "{self.room_category.name}".'
