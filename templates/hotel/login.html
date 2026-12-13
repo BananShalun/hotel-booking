@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Вход — HotelBook{% endblock %}
+{% block content %}
+<h2>Вход в систему</h2>
+<div class="form-card auth-card">
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">
+                {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+        {% endif %}
+        <div class="form-group">
+            <label for="{{ form.username.id_for_label }}">Логин или Email</label>
+            {{ form.username }}
+        </div>
+        <div class="form-group password-wrap">
+            <label for="{{ form.password.id_for_label }}">Пароль</label>
+            {{ form.password }}
+            <button type="button" class="toggle-password" data-toggle="{{ form.password.id_for_label }}">👁</button>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Войти</button>
+            <a href="{% url 'register' %}" class="btn btn-secondary">Регистрация</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
