@@ -7,5 +7,4 @@ from .services import invalidate_categories_cache
 
 @receiver([post_save, post_delete], sender=Booking)
 def reset_categories_cache(sender, **kwargs):
-    """Сбрасываем кэш категорий при создании/изменении/удалении брони."""
     invalidate_categories_cache()

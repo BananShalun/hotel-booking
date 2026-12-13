@@ -7,5 +7,4 @@ class HotelConfig(AppConfig):
     verbose_name = "Бронирование гостиницы"
 
     def ready(self):
-        # Импортируем сигналы, чтобы они зарегистрировались при старте
         from . import signals  # noqa: F401
